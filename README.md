@@ -1,56 +1,79 @@
-# Welcome to your Expo app 👋
+# LE BRIEF — application mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application iPhone, iPad et Android de **LE BRIEF**, *le quotidien de l'information énergétique africaine*.
+Interface native (React Native), pas une WebView du site.
 
-## Get started
+| | |
+|---|---|
+| Framework | Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6 |
+| Navigation | Expo Router (onglets Accueil, Actualités, Éditions, Marchés, Mon compte) |
+| Données | API tRPC publique du site `www.lebrief.energy` (dépôt `LE-BRIEF`), lecture seule |
+| Cache / hors ligne | TanStack Query persisté dans AsyncStorage (7 jours) + favoris enregistrés en local |
+| Notifications | expo-notifications (APNs / FCM via Expo Push) |
+| Build / publication | EAS Build, EAS Submit |
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Démarrer
 
 ```bash
-npm run reset-project
+npm install
+npx expo start          # puis « i » (iOS), « a » (Android) ou « w » (web)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Certaines fonctions natives (notifications, lecteur PDF) nécessitent un *development build* :
 
-### Other setup steps
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init                       # crée le projet EAS et écrit le projectId
+npx eas-cli@latest build --profile development --platform all
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Vérifications :
 
-## Learn more
+```bash
+npm run typecheck && npx eslint . && npm test
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Configuration
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | URL du site (ex. un déploiement Vercel de preview) | `https://www.lebrief.energy` |
+| `EXPO_PUBLIC_PUSH_REGISTRATION` | `on` pour envoyer le jeton push au serveur, une fois l'endpoint créé | désactivé |
 
-## Join the community
+Identifiants d'application : `energy.lebrief.app` (iOS et Android). Schéma de lien : `lebrief://`.
+Liens universels prévus : `https://www.lebrief.energy/article/:id`, `/magazine/:id`, `/category/:slug`.
 
-Join our community of developers creating universal apps.
+## Architecture
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/
+  app/            écrans (Expo Router) : (tabs)/, article/[id], edition/[date], magazine/, category/[slug], search, bookmarks, settings, notifications
+  api/            client tRPC HTTP (superjson), types, hooks React Query
+  components/     cartes d'articles, marché, magazine, typographie, états vides / erreurs
+  lib/            logique pure testée : articles, éditions, pays, marchés, notifications
+  state/          préférences (thème, taille du texte, favoris, alertes) et cache persistant
+  theme/          couleurs LE BRIEF (rouge, noir, blanc), typographie, espacements
+tests/            tests Vitest (logique et client API)
+```
+
+Le site n'est pas modifié. L'application consomme uniquement les procédures publiques existantes :
+`categories.list`, `articles.published|featured|byId|search`, `magazines.list|byId`, `marketPrices.current`,
+`events.published`, `newsletter.subscribe`.
+
+Choix assumés, à revoir quand le backend évoluera (voir [docs/BACKEND.md](docs/BACKEND.md)) :
+
+- **Éditions quotidiennes** : le site n'a pas de table « éditions ». Une édition = les articles publiés le même jour.
+  Toute publication depuis l'admin apparaît donc automatiquement dans l'édition du jour.
+- **Pays** : le site n'a pas de champ pays. Les pays sont détectés dans les tags puis le titre (`src/lib/countries.ts`).
+- **Marchés** : seules les valeurs fournies par le site sont affichées, avec source et date. Une valeur figée
+  (« Dernier prix connu ») ou vieille de plus de 48 h est marquée « indicative ». Aucun prix n'est simulé.
+- **Magazine** : iOS affiche le PDF avec le lecteur natif ; Android utilise le lecteur PDF mobile du site.
+  Pour un numéro premium sans accès, le serveur ne fournit que les pages d'aperçu.
+- **Comptes et abonnements** : le site n'a pas encore de comptes lecteurs ; l'écran l'indique honnêtement.
+- **« Les plus lus »** : non affiché, le site ne mesure pas encore les lectures.
+
+## Publication
+
+Rien n'est soumis aux stores sans validation explicite du propriétaire. Étapes prévues :
+comptes Apple Developer (99 $/an) et Google Play Console (25 $ une fois), `eas build --profile production`,
+puis `eas submit`. Voir [docs/BACKEND.md](docs/BACKEND.md) pour les prérequis côté site.
