@@ -103,8 +103,8 @@ export default function Account() {
           <Wordmark size={20} />
           <Txt variant="label">Compte lecteur</Txt>
           <Txt variant="caption" tone="secondary">
-            La connexion, l'inscription et les abonnements arrivent avec la prochaine mise à jour du site LE BRIEF. Vos
-            favoris et préférences sont déjà enregistrés sur cet appareil.
+            La connexion à votre compte et à votre abonnement LE BRIEF arrivera dans une prochaine version de
+            l'application. Vos favoris et préférences sont déjà enregistrés sur cet appareil.
           </Txt>
         </View>
 

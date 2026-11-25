@@ -16,3 +16,11 @@ export const SITE_URL = 'https://www.lebrief.energy';
 export const CONTACT_EMAIL = 'contact@lebrief.energy';
 export const WHATSAPP_E164 = '971554420793';
 export const LINKEDIN_URL = 'https://www.linkedin.com/company/magazinelebrief/';
+
+/** The CMS stores images as site-relative paths ("/manus-storage/..."). */
+export function absoluteUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith('//')) return `https:${url}`;
+  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+}

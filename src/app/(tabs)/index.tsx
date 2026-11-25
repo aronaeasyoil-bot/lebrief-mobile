@@ -17,7 +17,7 @@ import { useCatalog } from '@/lib/use-catalog';
 import { useColors } from '@/state/preferences';
 import { Brand, Radius, Space } from '@/theme';
 
-const ANALYSIS_SLUGS = ['experts', 'portraits', 'geopolitique'];
+const ANALYSIS_SLUGS = ['analyses', 'experts', 'portraits'];
 
 export default function Home() {
   const colors = useColors();
@@ -40,7 +40,7 @@ export default function Home() {
     const editions = groupEditions(articles);
     const analysisIds = new Set(categories.filter((c) => ANALYSIS_SLUGS.includes(c.slug)).map((c) => c.id));
     const analyses = pick(
-      articles.filter((a) => analysisIds.has(a.categoryId) || /analyse le brief/i.test(localized(a, 'content'))),
+      articles.filter((a) => analysisIds.has(a.categoryId)),
       5,
     );
     const bySector = categories

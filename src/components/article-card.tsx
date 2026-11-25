@@ -6,7 +6,7 @@ import type { Article, Category } from '@/api/types';
 import { articleDate, categoryName, formatRelative, localized } from '@/lib/article';
 import { primaryCountry } from '@/lib/countries';
 import { useColors } from '@/state/preferences';
-import { Radius, Space } from '@/theme';
+import { Brand, Radius, Space } from '@/theme';
 import { Txt } from './text';
 
 interface Props {
@@ -19,6 +19,13 @@ function Meta({ article, category }: Props) {
   const bits = [categoryName(category), country?.name].filter(Boolean);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      {article.isPremium ? (
+        <View style={{ backgroundColor: Brand.black, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2 }}>
+          <Txt variant="kicker" style={{ color: Brand.red, fontSize: 9 }}>
+            Premium
+          </Txt>
+        </View>
+      ) : null}
       {bits.length > 0 && (
         <Txt variant="kicker" tone="accent">
           {bits.join(' · ')}

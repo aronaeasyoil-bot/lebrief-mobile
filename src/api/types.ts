@@ -36,6 +36,12 @@ export interface Article {
   metaDescription?: string;
   featured: boolean;
   published: boolean;
+  /** Present on the production API (not yet in the public GitHub source). */
+  isPremium?: boolean;
+  lockedContent?: boolean;
+  premiumAccess?: PremiumAccess | null;
+  hasVideo?: boolean;
+  videoUrl?: string | null;
   language: 'fr' | 'en' | 'ar' | 'all';
   publishedAt?: Date | string | null;
   createdAt: Date | string;
@@ -79,4 +85,16 @@ export interface EventItem {
   location?: string;
   eventDate?: Date | string | null;
   imageUrl?: string;
+}
+
+/** Returned by the production API with each article (reader accounts and subscriptions). */
+export interface PremiumAccess {
+  hasAccount?: boolean;
+  hasActiveSubscription?: boolean;
+  isAuthenticated?: boolean;
+  monthlyPriceFcfa?: number;
+  premiumStatus?: string;
+  previewSentenceCount?: number;
+  requiresLogin?: boolean;
+  requiresSubscription?: boolean;
 }

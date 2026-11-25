@@ -6,7 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useMemo } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 
-import { SITE_URL } from '@/api/config';
+import { absoluteUrl, SITE_URL } from '@/api/config';
 import { useArticle } from '@/api/hooks';
 import type { Article } from '@/api/types';
 import { RowCard } from '@/components/article-card';
@@ -18,23 +18,78 @@ import {
   categoryName,
   formatDate,
   localized,
-  parseTags,
+  displayTags,
   readingMinutes,
-  splitParagraphs,
 } from '@/lib/article';
+import { blocksToPlainText, htmlToBlocks, type Block } from '@/lib/html';
 import { detectCountries } from '@/lib/countries';
 import { useCatalog } from '@/lib/use-catalog';
 import { TEXT_SCALES, useColors, usePreferences } from '@/state/preferences';
 import { Fonts, MaxContentWidth, Radius, Space } from '@/theme';
 
+function BlockView({ block, scale, heroUrl }: { block: Block; scale: number; heroUrl?: string }) {
+  const colors = useColors();
+  const size = 18 * scale;
+  const body = { fontFamily: Fonts.serif, fontSize: size, lineHeight: size * 1.6 };
+  switch (block.type) {
+    case 'image': {
+      const src = absoluteUrl(block.src);
+      if (!src || src === heroUrl) return null;
+      return (
+        <View style={{ gap: 6 }}>
+          <Image source={src} contentFit="cover" style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: Radius.sm, backgroundColor: colors.surface }} accessibilityLabel={block.caption} />
+          {block.caption ? (
+            <Txt variant="caption" tone="muted">
+              {block.caption}
+            </Txt>
+          ) : null}
+        </View>
+      );
+    }
+    case 'heading':
+      return (
+        <Txt variant="headline" accessibilityRole="header" style={{ fontSize: 20 * scale, lineHeight: 26 * scale, marginTop: Space.sm }}>
+          {block.text}
+        </Txt>
+      );
+    case 'quote':
+      return (
+        <View style={{ borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: Space.md }}>
+          <Txt selectable style={{ ...body, fontStyle: 'italic' }}>
+            {block.text}
+          </Txt>
+        </View>
+      );
+    case 'list':
+      return (
+        <View style={{ gap: Space.sm }}>
+          {block.items.map((item, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: Space.sm }}>
+              <Txt style={{ ...body, color: colors.accent }}>{block.ordered ? `${i + 1}.` : '•'}</Txt>
+              <Txt selectable style={{ ...body, flex: 1 }}>
+                {item}
+              </Txt>
+            </View>
+          ))}
+        </View>
+      );
+    default:
+      return (
+        <Txt selectable style={body}>
+          {block.text}
+        </Txt>
+      );
+  }
+}
+
 function related(article: Article, all: Article[]): Article[] {
-  const tags = new Set(parseTags(article.tags).map((t) => t.toLowerCase()));
+  const tags = new Set(displayTags(article.tags).map((t) => t.toLowerCase()));
   const countries = new Set(detectCountries(article).map((c) => c.code));
   return all
     .filter((a) => a.id !== article.id)
     .map((a) => {
       let score = a.categoryId === article.categoryId ? 2 : 0;
-      for (const t of parseTags(a.tags)) if (tags.has(t.toLowerCase())) score += 3;
+      for (const t of displayTags(a.tags)) if (tags.has(t.toLowerCase())) score += 3;
       for (const c of detectCountries(a)) if (countries.has(c.code)) score += 2;
       return { a, score };
     })
@@ -134,12 +189,13 @@ export default function ArticleScreen() {
 
   const title = localized(article, 'title');
   const excerpt = localized(article, 'excerpt');
-  const content = localized(article, 'content');
-  const paragraphs = splitParagraphs(content);
+  const blocks = htmlToBlocks(localized(article, 'content'));
+  const plain = blocksToPlainText(blocks) || excerpt;
   const category = categoryOf(article.categoryId);
   const countries = detectCountries(article);
-  const tags = parseTags(article.tags);
-  const bodySize = 18 * textScale;
+  const tags = displayTags(article.tags);
+  const locked = !!article.lockedContent;
+  const stillLoading = query.isLoading && blocks.length === 0;
 
   return (
     <>
@@ -161,7 +217,7 @@ export default function ArticleScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, alignItems: 'center' }}>
               {article.authorName ? <Txt variant="label">{article.authorName}</Txt> : null}
               <Txt variant="caption" tone="muted">
-                {formatDate(articleDate(article))} · {readingMinutes(content)} min de lecture
+                {formatDate(articleDate(article))} · {readingMinutes(plain)} min de lecture
               </Txt>
             </View>
           </View>
@@ -177,18 +233,32 @@ export default function ArticleScreen() {
           ) : null}
 
           <View style={{ paddingHorizontal: Space.lg, paddingTop: Space.xl, gap: Space.lg }}>
-            {paragraphs.map((p, i) => {
-              const isHeading = p.length < 90 && !/[.!?:]$/.test(p) && i > 0;
-              return isHeading ? (
-                <Txt key={i} variant="headline" style={{ fontSize: 20 * textScale, lineHeight: 26 * textScale, marginTop: Space.sm }}>
-                  {p}
+            {stillLoading ? <Loading label="Chargement de l'article…" /> : null}
+            {blocks.map((b, i) => (
+              <BlockView key={i} block={b} scale={textScale} heroUrl={article.imageUrl} />
+            ))}
+
+            {locked || (article.isPremium && !article.premiumAccess?.hasActiveSubscription && !stillLoading && blocks.length === 0) ? (
+              <View style={{ padding: Space.lg, borderRadius: Radius.md, borderWidth: 1, borderColor: colors.accent, gap: Space.sm }}>
+                <Txt variant="kicker" tone="accent">
+                  Contenu premium
                 </Txt>
-              ) : (
-                <Txt key={i} selectable style={{ fontFamily: Fonts.serif, fontSize: bodySize, lineHeight: bodySize * 1.6 }}>
-                  {p}
+                <Txt tone="secondary">
+                  La suite de cet article est réservée aux abonnés LE BRIEF. La connexion à votre abonnement arrivera dans
+                  une prochaine version de l'application.
                 </Txt>
-              );
-            })}
+              </View>
+            ) : null}
+
+            {article.hasVideo && article.videoUrl ? (
+              <Pressable
+                onPress={() => WebBrowser.openBrowserAsync(article.videoUrl!)}
+                accessibilityRole="link"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.md, borderRadius: Radius.md, backgroundColor: colors.surface }}>
+                <Ionicons name="play-circle" size={28} color={colors.accent} />
+                <Txt variant="label">Voir la vidéo</Txt>
+              </Pressable>
+            ) : null}
 
             {article.sourceName || article.sourceUrl ? (
               <View style={{ padding: Space.md, borderRadius: Radius.md, backgroundColor: colors.surface, gap: 4 }}>

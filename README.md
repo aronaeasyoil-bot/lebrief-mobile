@@ -56,20 +56,24 @@ src/
 tests/            tests Vitest (logique et client API)
 ```
 
-Le site n'est pas modifié. L'application consomme uniquement les procédures publiques existantes :
+Le site n'est pas modifié. Les formats ont été vérifiés le 25/11/2026 sur l'API de production (193 articles). L'application consomme uniquement les procédures publiques existantes :
 `categories.list`, `articles.published|featured|byId|search`, `magazines.list|byId`, `marketPrices.current`,
 `events.published`, `newsletter.subscribe`.
 
 Choix assumés, à revoir quand le backend évoluera (voir [docs/BACKEND.md](docs/BACKEND.md)) :
 
-- **Éditions quotidiennes** : le site n'a pas de table « éditions ». Une édition = les articles publiés le même jour.
-  Toute publication depuis l'admin apparaît donc automatiquement dans l'édition du jour.
+- **Éditions quotidiennes** : la rédaction marque chaque article d'un tag « Édition du 25 novembre 2026 »
+  (ou `edition-2026-10-28-…`). L'app regroupe les articles par ce tag, sinon par jour de publication.
+  Toute publication depuis l'admin apparaît donc automatiquement dans la bonne édition.
+- **Contenu** : le texte des articles est du HTML (paragraphes, intertitres, listes, figures), converti en
+  composants natifs (`src/lib/html.ts`). Les images du CMS sont des chemins relatifs, résolus sur le site.
 - **Pays** : le site n'a pas de champ pays. Les pays sont détectés dans les tags puis le titre (`src/lib/countries.ts`).
 - **Marchés** : seules les valeurs fournies par le site sont affichées, avec source et date. Une valeur figée
   (« Dernier prix connu ») ou vieille de plus de 48 h est marquée « indicative ». Aucun prix n'est simulé.
 - **Magazine** : iOS affiche le PDF avec le lecteur natif ; Android utilise le lecteur PDF mobile du site.
   Pour un numéro premium sans accès, le serveur ne fournit que les pages d'aperçu.
-- **Comptes et abonnements** : le site n'a pas encore de comptes lecteurs ; l'écran l'indique honnêtement.
+- **Comptes et abonnements** : l'API de production renvoie déjà un objet `premiumAccess` (compte, abonnement
+  mensuel), mais aucune API de connexion adaptée au mobile n'est documentée. L'écran l'indique honnêtement.
 - **« Les plus lus »** : non affiché, le site ne mesure pas encore les lectures.
 
 ## Publication

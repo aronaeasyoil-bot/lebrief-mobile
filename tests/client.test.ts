@@ -35,3 +35,12 @@ describe('tRPC client', () => {
     await expect(trpcQuery('categories.list')).rejects.toBeInstanceOf(ApiError);
   });
 });
+
+describe('absoluteUrl', () => {
+  it('resolves CMS-relative paths against the site', async () => {
+    const { absoluteUrl } = await import('@/api/config');
+    expect(absoluteUrl('/manus-storage/x.jpg')).toBe('https://api.test/manus-storage/x.jpg');
+    expect(absoluteUrl('https://cdn.example/x.jpg')).toBe('https://cdn.example/x.jpg');
+    expect(absoluteUrl(undefined)).toBeUndefined();
+  });
+});

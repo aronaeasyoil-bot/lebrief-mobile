@@ -54,6 +54,11 @@ export function parseTags(tags?: string): string[] {
     .filter(Boolean);
 }
 
+/** Tags meant for readers (edition markers and internal slugs removed). */
+export function displayTags(tags?: string): string[] {
+  return parseTags(tags).filter((t) => !/^(é|e)dition\b|^edition-|:/i.test(t));
+}
+
 /** Local calendar key (YYYY-MM-DD) used to group articles into daily editions. */
 export function dayKey(date: Date): string {
   const y = date.getFullYear();
@@ -68,6 +73,27 @@ export function parseDayKey(key: string): Date | null {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
+
+const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+
+/**
+ * Reads the edition the newsroom assigned to an article through its tags:
+ * "Édition du 25 novembre 2026" or "edition-2026-10-28-dix-actualites".
+ */
+export function editionKeyFromTags(tags?: string): string | null {
+  for (const raw of parseTags(tags)) {
+    const t = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const slug = /^edition-(\d{4})-(\d{2})-(\d{2})/.exec(t);
+    if (slug) return `${slug[1]}-${slug[2]}-${slug[3]}`;
+    const text = /^edition du (\d{1,2})(?:er)? ([a-z]+) (\d{4})$/.exec(t);
+    if (text) {
+      const month = MONTHS.indexOf(text[2]);
+      if (month >= 0) return `${text[3]}-${String(month + 1).padStart(2, '0')}-${text[1].padStart(2, '0')}`;
+    }
+  }
+  return null;
+}
+
 export interface Edition {
   key: string;
   date: Date;
@@ -75,16 +101,17 @@ export interface Edition {
 }
 
 /**
- * The website has no dedicated "daily edition" table yet. An edition is the
- * set of articles published on the same calendar day, so every article
- * published from the admin appears automatically in the right edition.
+ * Daily editions. The newsroom tags each article with its edition
+ * ("Édition du 25 novembre 2026"); that tag wins. Articles without it are
+ * grouped by publication day. Every article published from the admin
+ * therefore appears automatically in the right edition.
  */
 export function groupEditions(articles: Article[]): Edition[] {
   const map = new Map<string, Edition>();
   for (const a of articles) {
     const d = articleDate(a);
-    if (!d) continue;
-    const key = dayKey(d);
+    const key = editionKeyFromTags(a.tags) ?? (d ? dayKey(d) : null);
+    if (!key) continue;
     const ed = map.get(key) ?? { key, date: parseDayKey(key)!, articles: [] };
     ed.articles.push(a);
     map.set(key, ed);
