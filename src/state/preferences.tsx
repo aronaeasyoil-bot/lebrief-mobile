@@ -29,12 +29,14 @@ interface Stored {
   notifications: NotificationPrefs;
   bookmarks: Record<string, SavedArticle>;
   onboarded: boolean;
+  /** True once the reader picked an appearance; until then the app stays light. */
+  themeChosen?: boolean;
 }
 
 const KEY = 'lebrief.preferences.v1';
 
 const defaults: Stored = {
-  themeMode: 'system',
+  themeMode: 'light',
   textScale: 1,
   notifications: {
     enabled: false,
@@ -79,6 +81,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
           setState({
             ...defaults,
             ...parsed,
+            themeMode: parsed.themeChosen ? (parsed.themeMode ?? defaults.themeMode) : defaults.themeMode,
             notifications: { ...defaults.notifications, ...parsed.notifications },
           });
         }
@@ -104,7 +107,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       ready,
       scheme,
       colors: Palette[scheme],
-      setThemeMode: (themeMode) => update((s) => ({ ...s, themeMode })),
+      setThemeMode: (themeMode) => update((s) => ({ ...s, themeMode, themeChosen: true })),
       setTextScale: (textScale) => update((s) => ({ ...s, textScale })),
       setNotifications: (patch) => update((s) => ({ ...s, notifications: { ...s.notifications, ...patch } })),
       isBookmarked: (id) => !!state.bookmarks[String(id)],

@@ -7,7 +7,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } fr
 
 import { CONTACT_EMAIL, LINKEDIN_URL, SITE_URL, WHATSAPP_E164 } from '@/api/config';
 import { useNewsletterSubscribe } from '@/api/hooks';
-import { TopBar } from '@/components/screen';
+import { TAB_BAR_SPACE, TopBar } from '@/components/screen';
 import { Divider, SectionHeader } from '@/components/section';
 import { Txt } from '@/components/text';
 import { Wordmark } from '@/components/wordmark';
@@ -98,7 +98,7 @@ export default function Account() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <TopBar title="Mon compte" />
-      <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
         <View style={{ margin: Space.lg, padding: Space.lg, borderRadius: Radius.md, borderWidth: 1, borderColor: colors.border, gap: Space.sm }}>
           <Wordmark size={20} />
           <Txt variant="label">Compte lecteur</Txt>

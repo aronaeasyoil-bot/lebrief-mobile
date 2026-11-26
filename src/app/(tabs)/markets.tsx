@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useMarketPrices } from '@/api/hooks';
 import type { MarketPrice } from '@/api/types';
 import { ChangeBadge, formatPrice, isIndicative } from '@/components/market';
-import { TopBar } from '@/components/screen';
+import { TAB_BAR_SPACE, TopBar } from '@/components/screen';
 import { Divider, SectionHeader } from '@/components/section';
 import { Empty, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/text';
@@ -90,7 +90,7 @@ export default function Markets() {
       <TopBar title="Marchés" />
       <ScrollView
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.accent} />}
-        contentContainerStyle={{ paddingBottom: Space.xxl }}>
+        contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
         <SectionHeader title="Énergie, métaux et indices" />
         {isLoading && !prices.length ? (
           <Loading />

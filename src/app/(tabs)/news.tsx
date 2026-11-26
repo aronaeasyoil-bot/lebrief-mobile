@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { RowCard } from '@/components/article-card';
-import { TopBar } from '@/components/screen';
+import { TAB_BAR_SPACE, TopBar } from '@/components/screen';
 import { Chip, Divider } from '@/components/section';
 import { Empty, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/text';
@@ -102,7 +102,7 @@ export default function News() {
             <Empty title="Aucun article" text="Aucun article ne correspond à ces filtres." />
           )
         }
-        contentContainerStyle={{ paddingBottom: Space.xxl }}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
       />
     </View>
   );

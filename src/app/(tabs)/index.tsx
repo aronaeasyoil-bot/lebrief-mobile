@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { useFeaturedArticles, useMagazines, useMarketPrices } from '@/api/hooks';
-import { HeroCard, NumberedCard, RowCard, TileCard } from '@/components/article-card';
+import { ArticleGrid, HeroCard, NumberedCard, RowCard, TileCard } from '@/components/article-card';
 import { MagazineCover } from '@/components/magazine-cover';
 import { MarketStrip } from '@/components/market';
-import { TopBar } from '@/components/screen';
+import { Segmented, TAB_BAR_SPACE, TopBar } from '@/components/screen';
 import { Divider, SectionHeader } from '@/components/section';
 import { ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/text';
@@ -18,6 +18,13 @@ import { useColors } from '@/state/preferences';
 import { Brand, Radius, Space } from '@/theme';
 
 const ANALYSIS_SLUGS = ['analyses', 'experts', 'portraits'];
+const PAGE = 30;
+
+type Mode = 'une' | 'all';
+const MODES: { key: Mode; label: string }[] = [
+  { key: 'une', label: 'À la une' },
+  { key: 'all', label: 'Tous les articles' },
+];
 
 export default function Home() {
   const colors = useColors();
@@ -25,6 +32,8 @@ export default function Home() {
   const featured = useFeaturedArticles();
   const markets = useMarketPrices();
   const magazines = useMagazines();
+  const [mode, setMode] = useState<Mode>('une');
+  const [limit, setLimit] = useState(PAGE);
 
   const sections = useMemo(() => {
     const hero = featured.data?.[0] ?? articles[0];
@@ -35,7 +44,8 @@ export default function Home() {
       return out;
     };
     const breaking = articles.filter((a) => isRecent(articleDate(a), 6)).slice(0, 3);
-    const alaune = pick(featured.data ?? [], 3);
+    const alaune = pick(featured.data ?? [], 4);
+    const grid = [...alaune, ...pick(articles, 6 - alaune.length)];
     const latest = pick(articles, 6);
     const editions = groupEditions(articles);
     const analysisIds = new Set(categories.filter((c) => ANALYSIS_SLUGS.includes(c.slug)).map((c) => c.id));
@@ -52,14 +62,31 @@ export default function Home() {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
       .map(([code, count]) => ({ country: COUNTRIES.find((c) => c.code === code)!, count }));
-    return { hero, breaking, alaune, latest, edition: editions[0], analyses, bySector, topCountries };
+    return { hero, breaking, grid, latest, edition: editions[0], analyses, bySector, topCountries };
   }, [articles, featured.data, categories]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <TopBar />
+      <TopBar>
+        <Segmented options={MODES} value={mode} onChange={setMode} />
+      </TopBar>
+      {mode === 'all' ? (
+        <FlatList
+          data={articles.slice(0, limit)}
+          keyExtractor={(a) => String(a.id)}
+          contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
+          ItemSeparatorComponent={() => <Divider />}
+          onEndReached={() => setLimit((l) => (l < articles.length ? l + PAGE : l))}
+          onEndReachedThreshold={0.5}
+          refreshControl={<RefreshControl refreshing={isRefetching} tintColor={colors.accent} onRefresh={() => void refetch()} />}
+          ListEmptyComponent={
+            isLoading ? <Loading /> : error ? <ErrorState message={(error as Error).message} onRetry={refetch} /> : undefined
+          }
+          renderItem={({ item }) => <RowCard article={item} category={categoryOf(item.categoryId)} />}
+        />
+      ) : (
       <ScrollView
-        contentContainerStyle={{ paddingBottom: Space.xxl }}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
@@ -90,32 +117,21 @@ export default function Home() {
           </Link>
         )}
 
-        <View style={{ paddingHorizontal: Space.lg, paddingTop: Space.md }}>
-          <Txt variant="caption" tone="muted">
-            {formatLongDate(new Date())} · Le quotidien de l'information énergétique africaine
-          </Txt>
-        </View>
-
-        {markets.data && markets.data.length > 0 && (
-          <View style={{ paddingTop: Space.md }}>
-            <MarketStrip prices={markets.data} />
-          </View>
-        )}
-
         {isLoading && !articles.length ? (
           <Loading />
         ) : error && !articles.length ? (
           <ErrorState message={(error as Error).message} onRetry={refetch} />
         ) : (
           <>
-            <SectionHeader title="À la une" />
             {sections.hero && <HeroCard article={sections.hero} category={categoryOf(sections.hero.categoryId)} />}
-            {sections.alaune.map((a) => (
-              <View key={a.id}>
-                <Divider />
-                <RowCard article={a} category={categoryOf(a.categoryId)} />
-              </View>
-            ))}
+            <ArticleGrid articles={sections.grid} categoryOf={categoryOf} />
+
+            {markets.data && markets.data.length > 0 && (
+              <>
+                <SectionHeader title="Marchés" href="/markets" />
+                <MarketStrip prices={markets.data} />
+              </>
+            )}
 
             <SectionHeader title="Dernières actualités" href="/news" />
             {sections.latest.map((a, i) => (
@@ -204,6 +220,7 @@ export default function Home() {
           </>
         )}
       </ScrollView>
+      )}
     </View>
   );
 }

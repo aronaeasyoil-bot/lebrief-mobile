@@ -2,7 +2,7 @@ import { Link } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
-import { TopBar } from '@/components/screen';
+import { TAB_BAR_SPACE, TopBar } from '@/components/screen';
 import { Chip, Divider } from '@/components/section';
 import { Empty, ErrorState, Loading } from '@/components/states';
 import { Txt } from '@/components/text';
@@ -82,7 +82,7 @@ export default function Editions() {
         ListEmptyComponent={
           isLoading ? <Loading /> : error ? <ErrorState message={(error as Error).message} onRetry={refetch} /> : <Empty icon="calendar-outline" title="Aucune édition" />
         }
-        contentContainerStyle={{ paddingBottom: Space.xxl }}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
       />
     </View>
   );
