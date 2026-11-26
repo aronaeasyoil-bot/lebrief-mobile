@@ -10,6 +10,12 @@ import { Txt } from './text';
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const focusedKey = state.routes[state.index]?.key;
+  // Screens declared with `href: null` are hidden by expo-router.
+  const routes = state.routes.filter((r) => {
+    const o = descriptors[r.key]?.options as { hidden?: boolean; tabBarItemStyle?: { display?: string } } | undefined;
+    return o && !o.hidden && o.tabBarItemStyle?.display !== 'none';
+  });
   return (
     <View
       pointerEvents="box-none"
@@ -31,9 +37,9 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
           shadowOffset: { width: 0, height: 6 },
           elevation: 10,
         }}>
-        {state.routes.map((route, index) => {
+        {routes.map((route) => {
           const { options } = descriptors[route.key];
-          const focused = state.index === index;
+          const focused = route.key === focusedKey;
           const color = focused ? colors.accent : colors.text;
           const label = typeof options.title === 'string' ? options.title : route.name;
           const onPress = () => {

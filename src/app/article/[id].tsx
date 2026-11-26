@@ -244,8 +244,7 @@ export default function ArticleScreen() {
                   Contenu premium
                 </Txt>
                 <Txt tone="secondary">
-                  La suite de cet article est réservée aux abonnés LE BRIEF. La connexion à votre abonnement arrivera dans
-                  une prochaine version de l'application.
+                  La suite de cet article est réservée aux abonnés LE BRIEF.
                 </Txt>
               </View>
             ) : null}

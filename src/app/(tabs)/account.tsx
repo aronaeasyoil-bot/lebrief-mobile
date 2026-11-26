@@ -101,10 +101,9 @@ export default function Account() {
       <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}>
         <View style={{ margin: Space.lg, padding: Space.lg, borderRadius: Radius.md, borderWidth: 1, borderColor: colors.border, gap: Space.sm }}>
           <Wordmark size={20} />
-          <Txt variant="label">Compte lecteur</Txt>
+          <Txt variant="label">Le quotidien de l'information énergétique africaine</Txt>
           <Txt variant="caption" tone="secondary">
-            La connexion à votre compte et à votre abonnement LE BRIEF arrivera dans une prochaine version de
-            l'application. Vos favoris et préférences sont déjà enregistrés sur cet appareil.
+            Vos favoris, vos préférences de lecture et vos alertes sont enregistrés sur cet appareil.
           </Txt>
         </View>
 

@@ -19,7 +19,6 @@ const updatedFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'sh
  * Commodities requested for the app. They are only displayed when the website
  * actually provides them; nothing is simulated.
  */
-const WATCHLIST = ['Brent', 'WTI', 'Gaz naturel', 'Or', 'Cuivre', 'Cobalt', 'Lithium', 'Nickel'];
 
 function ChangeBar({ change, max }: { change: number; max: number }) {
   const colors = useColors();
@@ -83,7 +82,6 @@ export default function Markets() {
   const { data, isLoading, error, refetch, isRefetching } = useMarketPrices();
   const prices = data ?? [];
   const max = Math.max(...prices.map((p) => Math.abs(p.change)), 0.01);
-  const missing = WATCHLIST.filter((w) => !prices.some((p) => p.name.toLowerCase().includes(w.toLowerCase())));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -117,12 +115,6 @@ export default function Markets() {
             constituent pas un conseil en investissement. Les valeurs marquées « indicatives » ne sont pas actualisées en
             temps réel.
           </Txt>
-          {missing.length > 0 && (
-            <Txt variant="caption" tone="muted">
-              Bientôt disponibles avec un fournisseur de données sous licence : {missing.join(', ')}. Les graphiques
-              historiques arriveront avec ce fournisseur.
-            </Txt>
-          )}
         </View>
       </ScrollView>
     </View>
